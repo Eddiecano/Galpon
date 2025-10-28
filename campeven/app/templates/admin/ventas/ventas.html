@@ -1,0 +1,737 @@
+<!-- templates/admin/ventas/ventas.html -->
+{% extends "base.html" %}
+{% block title %}Gestión de Ventas y Gastos{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-graph-up"></i> Gestión de Ventas y Gastos</h2>
+        <div>
+            <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#modalCrearVenta">
+                <i class="bi bi-plus-circle"></i> Nueva Venta
+            </button>
+            <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalCrearGasto">
+                <i class="bi bi-plus-circle"></i> Nuevo Gasto
+            </button>
+        </div>
+    </div>
+
+    <!-- ================================ -->
+    <!-- 📊 ESTADÍSTICAS RÁPIDAS -->
+    <!-- ================================ -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-success">${{ "%.2f"|format(total_ventas) }}</h3>
+                    <p class="mb-0 text-muted">Total Ventas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-danger">${{ "%.2f"|format(total_gastos) }}</h3>
+                    <p class="mb-0 text-muted">Total Gastos</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">${{ "%.2f"|format(total_ventas_mes) }}</h3>
+                    <p class="mb-0 text-muted">Ventas Este Mes</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">{{ ventas_hoy }}</h3>
+                    <p class="mb-0 text-muted">Ventas Hoy</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- ================================ -->
+        <!-- 📋 TABLA DE VENTAS -->
+        <!-- ================================ -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-currency-dollar text-success"></i> Ventas</h5>
+                    <div class="d-flex gap-2">
+                        <input type="date" id="fecha_inicio_ventas" class="form-control form-control-sm">
+                        <input type="date" id="fecha_fin_ventas" class="form-control form-control-sm">
+                        <input type="text" id="cliente_filtro" class="form-control form-control-sm" placeholder="Cliente...">
+                        <button id="btnFiltrarVentas" class="btn btn-sm btn-success">
+                            <i class="bi bi-search"></i>
+                        </button>
+                        <button id="btnResetVentas" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="tablaVentas">
+                        {% if ventas %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Cliente</th>
+                                        <th>Fecha</th>
+                                        <th>Productos</th>
+                                        <th>Total</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for venta in ventas %}
+                                    <tr>
+                                        <td><strong>#{{ venta.id }}</strong></td>
+                                        <td>{{ venta.usuario.nombre }}</td>
+                                        <td>{{ venta.fecha_venta.strftime('%d/%m/%Y %H:%M') }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ venta.detalles|length }}</span>
+                                        </td>
+                                        <td class="fw-bold text-success">${{ "%.2f"|format(venta.total) }}</td>
+                                        <td>
+                                            <!-- Ver detalles -->
+                                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalVerVenta{{ venta.id }}">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <!-- Editar venta -->
+                                            <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalEditarVenta{{ venta.id }}">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <!-- Eliminar venta -->
+                                            <form action="{{ url_for('eliminar_venta', id=venta.id) }}" method="POST" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Seguro que deseas eliminar esta venta?');">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-receipt display-4 text-muted"></i>
+                            <p class="mt-3 mb-0 text-muted">No hay ventas registradas.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================ -->
+        <!-- 📋 TABLA DE GASTOS -->
+        <!-- ================================ -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-cash-coin text-danger"></i> Gastos</h5>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="descripcion_filtro" class="form-control form-control-sm" placeholder="Descripción...">
+                        <button id="btnFiltrarGastos" class="btn btn-sm btn-danger">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="tablaGastos">
+                        {% if gastos %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Descripción</th>
+                                        <th>Monto</th>
+                                        <th>Fecha</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for gasto in gastos %}
+                                    <tr>
+                                        <td>{{ gasto.descripcion }}</td>
+                                        <td class="fw-bold text-danger">${{ "%.2f"|format(gasto.monto) }}</td>
+                                        <td>{{ gasto.fecha.strftime('%d/%m/%Y') }}</td>
+                                        <td>
+                                            <!-- Editar gasto -->
+                                            <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalEditarGasto{{ gasto.id }}">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <!-- Eliminar gasto -->
+                                            <form action="{{ url_for('eliminar_gasto', id=gasto.id) }}" method="POST" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Seguro que deseas eliminar este gasto?');">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-cash-coin display-4 text-muted"></i>
+                            <p class="mt-3 mb-0 text-muted">No hay gastos registrados.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- 🟩 MODALES DE VENTAS - FUERA DEL CONTENEDOR PRINCIPAL -->
+<!-- ================================ -->
+{% for venta in ventas %}
+<!-- Modal Ver Venta {{ venta.id }} -->
+<div class="modal fade" id="modalVerVenta{{ venta.id }}" tabindex="-1" aria-labelledby="modalVerVentaLabel{{ venta.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalVerVentaLabel{{ venta.id }}">
+                    <i class="bi bi-receipt"></i> Detalles de Venta #{{ venta.id }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong>Cliente:</strong> {{ venta.usuario.nombre }}</p>
+                        <p><strong>Correo:</strong> {{ venta.usuario.correo }}</p>
+                        <p><strong>Teléfono:</strong> {{ venta.usuario.telefono }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Fecha:</strong> {{ venta.fecha_venta.strftime('%d/%m/%Y %H:%M') }}</p>
+                        <p><strong>Total:</strong> ${{ "%.2f"|format(venta.total) }}</p>
+                    </div>
+                </div>
+                <hr>
+                <h6>Productos Vendidos:</h6>
+                {% if venta.detalles %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cantidad</th>
+                                <th>Precio Unitario</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detalle in venta.detalles %}
+                            <tr>
+                                <td>{{ detalle.producto.nombre if detalle.producto else 'Producto no disponible' }}</td>
+                                <td>{{ detalle.cantidad }}</td>
+                                <td>${{ "%.2f"|format(detalle.precio_unitario) }}</td>
+                                <td>${{ "%.2f"|format(detalle.subtotal) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-active">
+                                <td colspan="3" class="text-end fw-bold">Total:</td>
+                                <td class="fw-bold">${{ "%.2f"|format(venta.total) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> No hay detalles de productos para esta venta.
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Venta {{ venta.id }} -->
+<div class="modal fade" id="modalEditarVenta{{ venta.id }}" tabindex="-1" aria-labelledby="modalEditarVentaLabel{{ venta.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="modalEditarVentaLabel{{ venta.id }}">
+                    <i class="bi bi-pencil-square"></i> Editar Venta #{{ venta.id }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('editar_venta', id=venta.id) }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Cliente *</label>
+                                <select class="form-select" name="usuario_id" required>
+                                    <option value="">Seleccionar cliente</option>
+                                    {% for usuario in usuarios %}
+                                    <option value="{{ usuario.id }}" {% if usuario.id == venta.id_usuario %}selected{% endif %}>{{ usuario.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Fecha *</label>
+                                <input type="datetime-local" class="form-control" name="fecha_venta" value="{{ venta.fecha_venta.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h6>Productos:</h6>
+                    <div id="productosVenta{{ venta.id }}">
+                        {% for detalle in venta.detalles %}
+                        <div class="row mb-2 producto-item">
+                            <div class="col-5">
+                                <select class="form-select form-select-sm" name="producto_id[]" required>
+                                    <option value="">Seleccionar producto</option>
+                                    {% for producto in productos %}
+                                    <option value="{{ producto.id }}" {% if producto.id == detalle.id_producto %}selected{% endif %}>{{ producto.nombre }} - ${{ "%.2f"|format(producto.precio) }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" class="form-control form-control-sm" name="cantidad[]" value="{{ detalle.cantidad }}" min="1" required>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" step="0.01" class="form-control form-control-sm" name="precio_unitario[]" value="{{ "%.2f"|format(detalle.precio_unitario) }}" required>
+                            </div>
+                            <div class="col-1">
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-producto">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-success mt-2" onclick="agregarProducto({{ venta.id }})">
+                        <i class="bi bi-plus"></i> Agregar Producto
+                    </button>
+                    
+                    <div class="mt-3">
+                        <label class="form-label">Total *</label>
+                        <input type="number" step="0.01" class="form-control" name="total" value="{{ "%.2f"|format(venta.total) }}" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- ================================ -->
+<!-- 🟥 MODALES DE GASTOS - FUERA DEL CONTENEDOR PRINCIPAL -->
+<!-- ================================ -->
+{% for gasto in gastos %}
+<!-- Modal Editar Gasto {{ gasto.id }} -->
+<div class="modal fade" id="modalEditarGasto{{ gasto.id }}" tabindex="-1" aria-labelledby="modalEditarGastoLabel{{ gasto.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="modalEditarGastoLabel{{ gasto.id }}">
+                    <i class="bi bi-pencil-square"></i> Editar Gasto
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('editar_gasto', id=gasto.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <input type="text" class="form-control" name="descripcion" value="{{ gasto.descripcion }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monto</label>
+                        <input type="number" step="0.01" class="form-control" name="monto" value="{{ "%.2f"|format(gasto.monto) }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" class="form-control" name="fecha" value="{{ gasto.fecha.strftime('%Y-%m-%d') }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- ================================ -->
+<!-- 🟩 MODAL CREAR VENTA -->
+<!-- ================================ -->
+<div class="modal fade" id="modalCrearVenta" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Nueva Venta</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('crear_venta') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Cliente *</label>
+                                <select class="form-select" name="usuario_id" required>
+                                    <option value="">Seleccionar cliente</option>
+                                    {% for usuario in usuarios %}
+                                    <option value="{{ usuario.id }}">{{ usuario.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Fecha *</label>
+                                <input type="datetime-local" class="form-control" name="fecha_venta" id="fechaVenta" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h6>Productos:</h6>
+                    <div id="productosNuevaVenta">
+                        <div class="row mb-2 producto-item">
+                            <div class="col-5">
+                                <select class="form-select form-select-sm" name="producto_id[]" required>
+                                    <option value="">Seleccionar producto</option>
+                                    {% for producto in productos %}
+                                    <option value="{{ producto.id }}">{{ producto.nombre }} - ${{ "%.2f"|format(producto.precio) }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" class="form-control form-control-sm" name="cantidad[]" value="1" min="1" required>
+                            </div>
+                            <div class="col-3">
+                                <input type="number" step="0.01" class="form-control form-control-sm" name="precio_unitario[]" placeholder="0.00" required>
+                            </div>
+                            <div class="col-1">
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-producto">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-sm btn-outline-success mt-2" onclick="agregarProducto('NuevaVenta')">
+                        <i class="bi bi-plus"></i> Agregar Producto
+                    </button>
+                    
+                    <div class="mt-3">
+                        <label class="form-label">Total *</label>
+                        <input type="number" step="0.01" class="form-control" name="total" placeholder="0.00" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Crear Venta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- 🟥 MODAL CREAR GASTO -->
+<!-- ================================ -->
+<div class="modal fade" id="modalCrearGasto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Nuevo Gasto</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('crear_gasto') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Descripción *</label>
+                        <input type="text" class="form-control" name="descripcion" placeholder="Ej: Compra de insumos, pago de servicios..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monto *</label>
+                        <input type="number" step="0.01" class="form-control" name="monto" placeholder="0.00" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" class="form-control" name="fecha" id="fechaGasto">
+                        <div class="form-text">Si no selecciona una fecha, se usará la fecha actual</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Registrar Gasto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- ⚡ SCRIPTS MEJORADOS -->
+<!-- ================================ -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // Establecer fecha actual en los campos de fecha
+    const ahora = new Date();
+    const hoy = ahora.toISOString().split('T')[0];
+    const hora = ahora.toTimeString().split(':')[0] + ':' + ahora.toTimeString().split(':')[1];
+    
+    document.getElementById('fecha_inicio_ventas').value = hoy;
+    document.getElementById('fecha_fin_ventas').value = hoy;
+    document.getElementById('fechaVenta').value = hoy + 'T' + hora;
+    document.getElementById('fechaGasto').value = hoy;
+
+    // 🔍 Filtros para Ventas
+    const btnFiltrarVentas = document.getElementById("btnFiltrarVentas");
+    const btnResetVentas = document.getElementById("btnResetVentas");
+    const tablaVentas = document.getElementById("tablaVentas");
+
+    btnFiltrarVentas.addEventListener("click", async () => {
+        const fecha_inicio = document.getElementById("fecha_inicio_ventas").value;
+        const fecha_fin = document.getElementById("fecha_fin_ventas").value;
+        const cliente = document.getElementById("cliente_filtro").value;
+
+        const params = new URLSearchParams({ fecha_inicio, fecha_fin, cliente });
+        const res = await fetch(`/admin/ventas/filtro?${params}`);
+        const data = await res.json();
+
+        let html = "";
+        if (data.length > 0) {
+            html += `
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Fecha</th>
+                            <th>Productos</th>
+                            <th>Total</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+            
+            data.forEach(v => {
+                html += `
+                <tr>
+                    <td><strong>#${v.id}</strong></td>
+                    <td>${v.cliente}</td>
+                    <td>${v.fecha}</td>
+                    <td><span class="badge bg-secondary">${v.productos}</span></td>
+                    <td class="fw-bold text-success">$${v.total.toFixed(2)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalVerVenta${v.id}">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalEditarVenta${v.id}">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <form action="/admin/ventas/eliminar/${v.id}" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Seguro que deseas eliminar esta venta?');">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>`;
+            });
+            
+            html += "</tbody></table></div>";
+        } else {
+            html = `<div class="text-center py-4 text-muted"><i class="bi bi-receipt fs-3"></i><br>No hay ventas que coincidan con los filtros</div>`;
+        }
+
+        tablaVentas.innerHTML = html;
+    });
+
+    btnResetVentas.addEventListener("click", () => {
+        document.getElementById("fecha_inicio_ventas").value = '';
+        document.getElementById("fecha_fin_ventas").value = '';
+        document.getElementById("cliente_filtro").value = '';
+        window.location.reload();
+    });
+
+    // 🔍 Filtros para Gastos
+    const btnFiltrarGastos = document.getElementById("btnFiltrarGastos");
+    const tablaGastos = document.getElementById("tablaGastos");
+
+    btnFiltrarGastos.addEventListener("click", async () => {
+        const descripcion = document.getElementById("descripcion_filtro").value;
+
+        const params = new URLSearchParams({ descripcion });
+        const res = await fetch(`/admin/gastos/filtro?${params}`);
+        const data = await res.json();
+
+        let html = "";
+        if (data.length > 0) {
+            html += `
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Monto</th>
+                            <th>Fecha</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+            
+            data.forEach(g => {
+                html += `
+                <tr>
+                    <td>${g.descripcion}</td>
+                    <td class="fw-bold text-danger">$${g.monto.toFixed(2)}</td>
+                    <td>${g.fecha}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalEditarGasto${g.id}">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <form action="/admin/gastos/eliminar/${g.id}" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Seguro que deseas eliminar este gasto?');">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>`;
+            });
+            
+            html += "</tbody></table></div>";
+        } else {
+            html = `<div class="text-center py-4 text-muted"><i class="bi bi-cash-coin fs-3"></i><br>No hay gastos que coincidan con los filtros</div>`;
+        }
+
+        tablaGastos.innerHTML = html;
+    });
+
+    // PREVENIR CONFLICTOS EN BOTONES DE MODALES
+    document.addEventListener('click', function(e) {
+        // Prevenir comportamiento default en botones de modales
+        if (e.target.closest('[data-bs-toggle="modal"]')) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Funcionalidad para agregar/eliminar productos en ventas
+        if (e.target.closest('.remove-producto')) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const button = e.target.closest('.remove-producto');
+            const productoItem = button.closest('.producto-item');
+            const container = productoItem.closest('[id^="productos"]');
+            const productos = container.querySelectorAll('.producto-item');
+            
+            if (productos.length > 1) {
+                productoItem.remove();
+            } else {
+                alert('Debe haber al menos un producto en la venta.');
+            }
+        }
+    });
+});
+
+// Función para agregar producto a una venta
+function agregarProducto(ventaId) {
+    const container = document.getElementById(`productosVenta${ventaId}`) || document.getElementById('productosNuevaVenta');
+    const nuevoProducto = `
+        <div class="row mb-2 producto-item">
+            <div class="col-5">
+                <select class="form-select form-select-sm" name="producto_id[]" required>
+                    <option value="">Seleccionar producto</option>
+                    {% for producto in productos %}
+                    <option value="{{ producto.id }}">{{ producto.nombre }} - ${{ "%.2f"|format(producto.precio) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-3">
+                <input type="number" class="form-control form-control-sm" name="cantidad[]" value="1" min="1" required>
+            </div>
+            <div class="col-3">
+                <input type="number" step="0.01" class="form-control form-control-sm" name="precio_unitario[]" placeholder="0.00" required>
+            </div>
+            <div class="col-1">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-producto">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', nuevoProducto);
+}
+
+// Auto-calcular precio cuando se selecciona producto
+document.addEventListener('change', function(e) {
+    if (e.target.name === 'producto_id[]' && e.target.value) {
+        const productoId = e.target.value;
+        const precioInput = e.target.closest('.row').querySelector('input[name="precio_unitario[]"]');
+        const cantidadInput = e.target.closest('.row').querySelector('input[name="cantidad[]"]');
+        
+        // Aquí podrías hacer una llamada AJAX para obtener el precio del producto
+        // Por ahora, extraemos el precio del texto de la opción seleccionada
+        const optionText = e.target.options[e.target.selectedIndex].text;
+        const precioMatch = optionText.match(/\$([0-9.]+)/);
+        if (precioMatch) {
+            precioInput.value = precioMatch[1];
+        }
+    }
+});
+</script>
+
+<style>
+.card {
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.table th {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.badge {
+    font-size: 0.75rem;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+.producto-item {
+    align-items: center;
+}
+
+/* Estilos para las tarjetas de estadísticas */
+.card .card-body h3 {
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}

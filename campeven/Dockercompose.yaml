@@ -1,0 +1,12 @@
+services:
+  web:
+    image: python:3.13-alpine
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    ports:
+      - "5030:5030"
+    volumes:
+      - .:/app
+    environment:
+      - APP_NAME=campeven

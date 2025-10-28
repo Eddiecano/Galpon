@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title %}Tienda - CampoVentas{% endblock %}
+
+{% block content %}
+<style>
+/* ================================
+   🌿 ENCABEZADO HERO
+================================ */
+.hero-header {
+  background: linear-gradient(135deg, #1f9b57, #28a745);
+  color: #fff;
+  border-radius: 20px;
+  text-align: center;
+  padding: 40px 20px;
+  margin-bottom: 40px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease;
+}
+
+.hero-header:hover {
+  transform: scale(1.01);
+}
+
+.hero-header h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.hero-header p {
+  font-size: 1rem;
+  opacity: 0.95;
+  margin-bottom: 20px;
+}
+
+.hero-header .input-group {
+  justify-content: center;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.hero-header input {
+  border: none;
+  border-radius: 50px 0 0 50px;
+  padding: 10px 20px;
+}
+
+.hero-header button {
+  background-color: white;
+  color: #28a745;
+  border: none;
+  border-radius: 0 50px 50px 0;
+  transition: all 0.3s ease;
+}
+
+.hero-header button:hover {
+  background-color: #f1f1f1;
+  color: #1f9b57;
+}
+
+/* ================================
+   🛒 PRODUCTOS
+================================ */
+.card {
+  border-radius: 15px;
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+}
+
+.card img {
+  height: 180px;
+  object-fit: cover;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
+}
+
+.btn-verde {
+  background-color: #198754;
+  color: white;
+  border-radius: 50px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn-verde:hover {
+  background-color: #157347;
+}
+
+/* ================================
+   🧭 SECCIONES
+================================ */
+.section-title {
+  font-weight: 600;
+  color: #198754;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title i {
+  font-size: 1.3rem;
+}
+
+/* ================================
+   🖼️ MANEJO DE IMÁGENES
+================================ */
+.producto-img {
+  background-color: #f8f9fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  color: #6c757d;
+}
+</style>
+
+<div class="container py-4">
+
+  <!-- 🔹 ENCABEZADO -->
+  <div class="hero-header">
+    <h2>¡Hola, {{ current_user.nombre }}! 👋</h2>
+    <p>Bienvenido a tu panel personal de <strong>CampoVentas</strong></p>
+
+    <!-- 🔍 BARRA DE BÚSQUEDA -->
+    <div class="input-group mt-3">
+      <input type="text" id="buscar" class="form-control" placeholder="Buscar productos por nombre...">
+      <button class="btn" type="button">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 🔹 PRODUCTOS DESTACADOS -->
+  <section class="mb-5">
+    <h4 class="section-title"><i class="bi bi-stars"></i>Productos Destacados</h4>
+    <div id="productos-destacados" class="row g-4">
+      {% for producto in productos_destacados %}
+      <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+          {% if producto.imagen %}
+          <img src="{{ url_for('static', filename='uploads/productos/' + producto.imagen) }}" 
+               class="card-img-top" 
+               alt="{{ producto.nombre }}"
+               onerror="this.onerror=null; this.src='https://via.placeholder.com/300x180/198754/ffffff?text=Imagen+No+Disponible'">
+          {% else %}
+          <div class="card-img-top producto-img">
+            <i class="bi bi-image"></i>
+          </div>
+          {% endif %}
+          <div class="card-body">
+            <h5 class="card-title text-success">{{ producto.nombre }}</h5>
+            <p class="card-text text-muted small mb-2">{{ producto.descripcion[:80] }}{% if producto.descripcion|length > 80 %}...{% endif %}</p>
+            <p class="fw-bold mb-3">${{ "%.0f"|format(producto.precio) }}</p>
+            <button class="btn btn-verde w-100" onclick="hacerPedido('{{ producto.id }}')">
+              <i class="bi bi-cart-plus me-1"></i> Agregar al pedido
+            </button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <p class="text-muted text-center">No hay productos destacados disponibles en este momento.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- 🔹 TODOS LOS PRODUCTOS -->
+  <section>
+    <h4 class="section-title"><i class="bi bi-bag"></i>Todos los Productos</h4>
+    <div id="productos-lista" class="row g-4">
+      {% for producto in productos %}
+      <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+          {% if producto.imagen %}
+          <img src="{{ url_for('static', filename='uploads/productos/' + producto.imagen) }}"
+ 
+               class="card-img-top" 
+               alt="{{ producto.nombre }}"
+               onerror="this.onerror=null; this.src='https://via.placeholder.com/300x180/198754/ffffff?text=Imagen+No+Disponible'">
+          {% else %}
+          <div class="card-img-top producto-img">
+            <i class="bi bi-image"></i>
+          </div>
+          {% endif %}
+          <div class="card-body">
+            <h5 class="card-title text-success">{{ producto.nombre }}</h5>
+            <p class="card-text text-muted small mb-2">{{ producto.descripcion[:80] }}{% if producto.descripcion|length > 80 %}...{% endif %}</p>
+            <p class="fw-bold mb-3">${{ "%.0f"|format(producto.precio) }}</p>
+            <button class="btn btn-verde w-100" onclick="hacerPedido('{{ producto.id }}')">
+              <i class="bi bi-cart-plus me-1"></i> Agregar al pedido
+            </button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <p class="text-muted text-center">No hay productos disponibles actualmente.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+</div>
+
+<!-- 🔹 SCRIPT BUSCADOR -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const inputBusqueda = document.getElementById("buscar");
+
+  inputBusqueda.addEventListener("input", function () {
+    const query = this.value.trim();
+
+    if (query.length === 0) {
+      // Si la búsqueda está vacía, recargar la página para mostrar todos los productos
+      window.location.reload();
+      return;
+    }
+
+    fetch(`/buscar_producto?nombre=${encodeURIComponent(query)}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Error en la búsqueda');
+        }
+        return response.json();
+      })
+      .then(data => {
+        const contenedor = document.getElementById("productos-lista");
+        contenedor.innerHTML = "";
+
+        if (data.length === 0) {
+          contenedor.innerHTML = `
+            <div class="col-12">
+              <p class="text-muted text-center">No se encontraron productos con ese nombre.</p>
+            </div>`;
+          return;
+        }
+
+        data.forEach(prod => {
+          const imagenSrc = prod.imagen && prod.imagen.length > 0
+  ? prod.imagen 
+  : 'https://via.placeholder.com/300x180/198754/ffffff?text=Imagen+No+Disponible';
+
+          const descripcion = prod.descripcion 
+            ? (prod.descripcion.length > 80 ? prod.descripcion.substring(0, 80) + '...' : prod.descripcion)
+            : 'Sin descripción';
+
+          contenedor.innerHTML += `
+            <div class="col-sm-6 col-md-4 col-lg-3">
+              <div class="card h-100 shadow-sm border-0">
+                <img src="${imagenSrc}" 
+                     class="card-img-top" 
+                     alt="${prod.nombre}"
+                     onerror="this.onerror=null; this.src='https://via.placeholder.com/300x180/198754/ffffff?text=Imagen+No+Disponible'">
+                <div class="card-body">
+                  <h5 class="card-title text-success">${prod.nombre}</h5>
+                  <p class="card-text text-muted small mb-2">${descripcion}</p>
+                  <p class="fw-bold mb-3">$${parseFloat(prod.precio).toFixed(0)}</p>
+                  <button class="btn btn-verde w-100" onclick="hacerPedido('${prod.id}')">
+                    <i class="bi bi-cart-plus me-1"></i> Agregar al pedido
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        });
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        const contenedor = document.getElementById("productos-lista");
+        contenedor.innerHTML = `
+          <div class="col-12">
+            <p class="text-danger text-center">Error al buscar productos. Intenta nuevamente.</p>
+          </div>`;
+      });
+  });
+});
+
+function hacerPedido(productoId) {
+  fetch(`/crear_pedido/${productoId}`, { 
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    }
+  })
+    .then(res => {
+      if (!res.ok) {
+        throw new Error('Error en la petición');
+      }
+      return res.json();
+    })
+    .then(data => {
+      if (data.success) {
+        mostrarNotificacion('✅ ' + data.mensaje, 'success');
+      } else {
+        mostrarNotificacion('⚠️ ' + data.mensaje, 'warning');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      mostrarNotificacion('❌ Error al procesar el pedido', 'error');
+    });
+}
+
+function mostrarNotificacion(mensaje, tipo = 'info') {
+  // Crear notificación simple
+  const alerta = document.createElement('div');
+  alerta.className = `alert alert-${tipo === 'error' ? 'danger' : tipo} alert-dismissible fade show position-fixed`;
+  alerta.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
+  alerta.innerHTML = `
+    ${mensaje}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  `;
+  
+  document.body.appendChild(alerta);
+  
+  // Auto-eliminar después de 3 segundos
+  setTimeout(() => {
+    if (alerta.parentNode) {
+      alerta.remove();
+    }
+  }, 3000);
+}
+</script>
+{% endblock %}
